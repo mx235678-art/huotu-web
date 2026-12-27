@@ -142,7 +142,6 @@ iframe#payWeb{width:100%;height:520px;border:none;margin-top:6px;background:#fff
         <button id="payModeLock" style="flex:1;height:42px;font-size:13px;color:#a61e1e;background:#fff0f0;margin-left:8px">手动支付(弹链接自己付)</button>
       </div>
       <div class="hint" id="payModeHint" style="margin-top:6px">自动支付: 锁到立刻自动付款(抢付先付先得); 不想自动付选手动支付</div>
-      <label class="chk" style="margin-top:2px"><input type="checkbox" id="autoPayCheck" checked>抢付时自动付款(PLUS弹窗点取消, 银行卡付)</label>
       <div id="payWebBox" style="display:none;margin-top:8px">
         <div class="row"><span style="flex:1;font-size:13px;font-weight:bold;color:#c92a2a">汇付收银台(自动付款中, 别点去开通)</span><button id="payWebHide" style="width:64px;height:34px;font-size:12px;color:#966267;background:#faece8">收起</button></div>
         <iframe id="payWeb"></iframe>
@@ -513,13 +512,13 @@ function payUrlOf(r) {
   return url;
 }
 async function pay(acc, orderId, orderSn, price, orderType) {
-  WALLET_PAY_PWD = $("walletPayPwd").value; AUTO_PAY_ON = $("autoPayCheck").checked;
+  WALLET_PAY_PWD = $("walletPayPwd").value; AUTO_PAY_ON = PAY_MODE !== "manual";
   SPT = $("sptInput").value.trim() || SPT;
   if (WALLET_PAY_PWD) store.put("walletPayPwd", WALLET_PAY_PWD);
   var amt = Number(price) || 0;
   if (PAY_MODE === "manual") log("手动支付: 只弹收银台链接自己付, 不自动付(填了密码也不自动付)");
   // 余额直付: 自动付款开着+填了支付密码+金额已知才发, 核金额一致(订单价即锁单价)才直付
-  if (PAY_MODE !== "manual" && AUTO_PAY_ON && WALLET_PAY_PWD && amt > 0) {
+  if (PAY_MODE !== "manual" && WALLET_PAY_PWD && amt > 0) {
     log("余额直付尝试: doPay带pay_password ¥" + amt + "(开通PLUS+钱包余额够就直接付, 未真机验证)");
     $("statState").textContent = "余额直付中";
     var r0 = await doPayOnce(acc, orderId, orderSn, orderType, WALLET_PAY_PWD);
@@ -535,7 +534,7 @@ async function pay(acc, orderId, orderSn, price, orderType) {
     log("直付未成转收银台: code=" + r0.code + " " + (r0.msg || "") + "(余额不足/未开通PLUS/密码错都可能), 弹收银台手动付");
     var url0 = payUrlOf(r0);
     if (url0 && !/h5\.hnyiqin\.asia/.test(url0)) { showCashier(url0, orderId, orderSn, amt); return; }
-  } else if (PAY_MODE !== "manual" && AUTO_PAY_ON && !WALLET_PAY_PWD) {
+  } else if (PAY_MODE !== "manual" && !WALLET_PAY_PWD) {
     log("自动支付但没填支付密码, 自动降为手动支付: 开收银台自己付(填上支付密码+开通PLUS+余额够下次可直付)");
   }
   var r = await doPayOnce(acc, orderId, orderSn, orderType, "");
@@ -607,7 +606,7 @@ async function payBatch(acc) {
 // ===== 首发抢购 =====
 var SALE = { id: 222, name: "赛博龙", price: 299 };
 async function runSale() {
-  WALLET_PAY_PWD = $("walletPayPwd").value; AUTO_PAY_ON = $("autoPayCheck").checked;
+  WALLET_PAY_PWD = $("walletPayPwd").value; AUTO_PAY_ON = PAY_MODE !== "manual";
   SPT = $("sptInput").value.trim(); if (SPT) store.put("spt", SPT);
   if (WALLET_PAY_PWD) store.put("walletPayPwd", WALLET_PAY_PWD);
   if (!ACCS.length) { toast("先填账号登录"); return; }
@@ -623,7 +622,7 @@ async function runSale() {
   var ep = endTxt.split(":");
   var endAt = new Date(now0.getFullYear(), now0.getMonth(), now0.getDate(), parseInt(ep[0]) || 12, parseInt(ep[1]) || 8, parseInt(ep[2]) || 0).getTime();
   if (endAt <= target) endAt = target + 3 * 60000;
-  if (AUTO_PAY_ON && !WALLET_PAY_PWD) { toast("没填钱包支付密码, 抢到要手动输密码!"); log("警告: 自动付款开着但支付密码为空, 抢到只能手动输"); }
+  if (PAY_MODE !== "manual" && !WALLET_PAY_PWD) { toast("没填钱包支付密码, 抢到要手动输密码!"); log("警告: 自动付款开着但支付密码为空, 抢到只能手动输"); }
   running = true; stopFlag = false;
   GOODS_NAME = SALE.name;
   $("statState").textContent = "首发等待"; $("statLow").textContent = "¥" + SALE.price;
@@ -698,7 +697,7 @@ async function runSale() {
 
 // ===== 市场锁单捡漏 =====
 async function run(override) {
-  WALLET_PAY_PWD = $("walletPayPwd").value; AUTO_PAY_ON = $("autoPayCheck").checked;
+  WALLET_PAY_PWD = $("walletPayPwd").value; AUTO_PAY_ON = PAY_MODE !== "manual";
   BATCH_ON = $("batchCheck").checked; FAST_ON = $("fastCheck").checked;
   if ($("proxyApi").value.trim()) store.put("proxyApi", $("proxyApi").value.trim());
   if (!ACCS.length) { toast("先填账号登录"); return; }
@@ -711,7 +710,7 @@ async function run(override) {
     if (tp > 0 && tc > 0) tiers.push({ price: tp, want: tc, got: 0 });
   }
   if (!tiers.length) { toast("至少填一个档位价格和数量"); return; }
-  if (AUTO_PAY_ON && !WALLET_PAY_PWD) { toast("没填钱包支付密码, 锁到要手动输密码!"); log("警告: 自动付款开着但支付密码为空, 锁到只能手动输"); }
+  if (PAY_MODE !== "manual" && !WALLET_PAY_PWD) { toast("没填钱包支付密码, 锁到要手动输密码!"); log("警告: 自动付款开着但支付密码为空, 锁到只能手动输"); }
   tiers.sort(function (a, b) { return a.price - b.price; });
   var target = tiers[tiers.length - 1].price;
   var want = tiers.reduce(function (n, t) { return n + t.want; }, 0);
@@ -1039,7 +1038,6 @@ if (ACCS.length && ACCS[0].phone && ACCS[0].phone.indexOf("*") < 0) { $("phoneIn
 ["saleTime","saleEnd","saleQty","saleLead","saleGap","synthTime","synthEnd","synthTimes","synthLead","synthGap","synthPlayId","synthClassify","synthMaterial","synthPwd"].forEach(function (k) { var v = store.get(k, ""); if (v) $(k).value = v; });
 $("payPwd").value = store.get("payPwd", "") || "";
 $("walletPayPwd").value = store.get("walletPayPwd", "") || "";
-$("autoPayCheck").checked = store.get("autoPay", "1") !== "0";
 $("noticeTrigCheck").checked = store.get("noticeTrig", "0") === "1";
 $("noticeKw").value = store.get("noticeKw", "") || "";
 $("noticeMax").value = store.get("noticeMax", "") || "";
@@ -1072,7 +1070,7 @@ $("saveAccBtn").onclick = async function () {
 };
 $("startBtn").onclick = function () {
   if (running) { toast("已经在跑了"); return; }
-  if ($("autoPayCheck").checked && !$("walletPayPwd").value) toast("没填钱包支付密码, 锁到只能手动付(抢付容易慢)");
+  if (PAY_MODE !== "manual" && !$("walletPayPwd").value) toast("没填钱包支付密码, 锁到只能手动付(抢付容易慢)");
   if ($("walletPayPwd").value) store.put("walletPayPwd", $("walletPayPwd").value);
   store.put("batchOn", $("batchCheck").checked ? "1" : "0");
   store.put("fastOn", $("fastCheck").checked ? "1" : "0");
@@ -1316,13 +1314,8 @@ $("noticeTrigCheck").addEventListener("change", function () {
   log(checked ? "盯公告已开: 每15秒查公告, 只认加推荐的, 按最高价自动开锁(最高价必填)" : "盯公告已关");
   if (checked) { lastNoticePoll = 0; loadNotices(); }
 });
-$("autoPayCheck").addEventListener("change", function () {
-  store.put("autoPay", $("autoPayCheck").checked ? "1" : "0");
-  AUTO_PAY_ON = $("autoPayCheck").checked;
-  log(AUTO_PAY_ON ? "自动付款已开(锁到自动付, PLUS弹窗点取消)" : "自动付款已关(锁到手动付)");
-});
 function setPayMode(mode, quiet) {
-  PAY_MODE = (mode === "manual" || mode === "lock") ? "manual" : "auto";
+  PAY_MODE = (mode === "manual" || mode === "lock") ? "manual" : "auto"; AUTO_PAY_ON = PAY_MODE !== "manual";
   store.put("payMode", PAY_MODE);
   if (PAY_MODE === "auto") {
     $("payModeRush").style.color = "#ffffff"; $("payModeRush").style.background = "#c92a2a";
