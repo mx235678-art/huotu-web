@@ -9,103 +9,127 @@
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html{scroll-behavior:smooth}
-  body{margin:0;background:#fdf7f5;color:#2b1215;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
-  main{max-width:680px;margin:0 auto;padding:14px 14px 28px}
-  button,input,select{font:inherit;min-height:44px;border-radius:10px}
+  body{margin:0;background:#fdf3f4;color:#2b1215;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  main{max-width:680px;margin:0 auto;padding:0 12px calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  button,input,select{font:inherit;min-height:46px;border-radius:10px}
   button{border:0;cursor:pointer;font-weight:700}
   button:active{transform:translateY(1px)}
   button:disabled{opacity:.55;cursor:default}
-  input,select{width:100%;border:1px solid #f3ddd8;background:#fdf7f5;color:#2b1215;padding:10px 11px;outline:none}
-  input:focus,select:focus{border-color:#e5989b;background:#fff}
-  label.fl{display:block;font-size:12px;color:#bfa0a3;margin:0 0 5px}
-  .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;background:#fff0f0;border-radius:14px;padding:12px}
-  .stats .k{font-size:11px;color:#bfa0a3}
+  input,select{width:100%;border:1px solid #f0d5d0;background:#fff;color:#2b1215;padding:10px 12px;outline:none}
+  input:focus,select:focus{border-color:#e5989b;box-shadow:0 0 0 3px rgba(230,120,130,.15)}
+  label.fl{display:block;font-size:12px;color:#b98a90;margin:0 0 5px}
+  .banner{background:linear-gradient(92deg,#c2255c 0%,#e03131 55%,#f76707 100%);color:#fff;margin:0 -12px;padding:18px 16px 16px}
+  .banner .trow{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .banner h1{font-size:22px;margin:0;letter-spacing:.5px}
+  #clock{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;opacity:.95}
+  .banner p{margin:7px 0 0;font-size:13px;line-height:1.65;color:rgba(255,255,255,.93)}
+  .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;background:#fff;border-radius:14px;padding:12px 14px;margin-top:12px;box-shadow:0 1px 5px rgba(166,30,60,.07)}
+  .stats .k{font-size:11px;color:#b98a90}
   .stats .v{font-size:17px;font-weight:800;color:#c92a2a;margin-top:2px;word-break:break-all}
   .stats .v.dark{color:#2b1215}
-  .clockrow{display:flex;justify-content:space-between;align-items:center;margin:2px 2px 10px}
-  .clockrow .sub{font-size:13px;color:#966267;font-weight:700}
-  #clock{font-size:17px;font-weight:800;color:#d97706;font-variant-numeric:tabular-nums}
-  #loginBar{margin-top:10px;border-radius:12px;padding:11px 12px;font-size:14px;font-weight:800;background:#ffe3e3;color:#c92a2a}
+  #loginBar{border-radius:10px;padding:10px 12px;font-size:13.5px;font-weight:800;background:#ffe3e3;color:#c92a2a}
   #loginBar.ok{background:#e3f6e8;color:#1c7a3d}
-  .card{background:#fff;border-radius:14px;padding:14px;margin-top:12px;box-shadow:0 1px 4px rgba(166,30,30,.05)}
+  .card{background:#fff;border-radius:14px;padding:16px 14px;margin-top:12px;box-shadow:0 1px 5px rgba(166,30,60,.07)}
   .card h2{font-size:16px;margin:0;display:flex;align-items:center;gap:6px}
-  .card h2 .dot{color:#a61e1e}
-  .card h2 .side{margin-left:auto;font-size:11px;color:#bfa0a3;font-weight:400}
-  .hint{font-size:12px;color:#bfa0a3;line-height:1.6;margin:8px 0 0}
+  .card h2 .side{margin-left:auto;font-size:11px;color:#c4a3a8;font-weight:400;text-align:right}
+  .subhead{font-size:15px;font-weight:800;margin:18px 0 0;padding-top:14px;border-top:1px dashed #f3ddd8;display:flex;align-items:center}
+  .subhead .side{margin-left:auto;font-size:11px;color:#c4a3a8;font-weight:400}
+  .hint{font-size:12px;color:#b98a90;line-height:1.65;margin:8px 0 0}
   .hint b{color:#c92a2a}
   .row{display:flex;gap:8px}
   .row>*{flex:1;min-width:0}
   .mt{margin-top:10px}
-  .btn-red{background:#c92a2a;color:#fff;width:100%;font-size:16px;min-height:48px}
-  .btn-soft{background:#fff0f0;color:#a61e1e;padding:0 14px}
-  .btn-stop{background:#faece8;color:#966267;padding:0 18px;min-height:48px}
+  .btn-red{background:#d92b3a;color:#fff;width:100%;font-size:16px;min-height:50px}
+  .btn-soft{background:#fff0f0;color:#c92a2a;padding:0 14px}
+  .btn-stop{background:#f1e6ee;color:#c92a2a;padding:0 18px;min-height:50px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .grid4{display:grid;grid-template-columns:1.4fr .7fr .9fr .9fr;gap:8px}
   @media(max-width:430px){.grid4{grid-template-columns:1fr 1fr}}
-  .check{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;background:#fff0f0;border-radius:10px;font-size:13px;font-weight:700;color:#c92a2a;cursor:pointer}
+  .check{display:flex;align-items:center;gap:8px;min-height:46px;padding:6px 10px;background:#fff5f5;border:1px solid #f6e0dc;border-radius:10px;font-size:13px;font-weight:700;color:#c92a2a;cursor:pointer}
   .check input{width:20px;height:20px;min-height:20px;accent-color:#c92a2a;flex:none}
   .tier{display:flex;align-items:center;gap:8px;margin-top:8px}
-  .tier .tn{width:48px;flex:none;font-size:13px;color:#a61e1e;font-weight:700}
+  .tier .tn{width:48px;flex:none;font-size:13px;color:#a61e4d;font-weight:700}
   .tier .cnt{width:72px;flex:none}
-  .tier .x{color:#bfa0a3}
+  .tier .x{color:#c4a3a8}
   .mode{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-  .mode button{min-height:50px;font-size:14px;background:#fff0f0;color:#a61e1e;padding:6px}
-  .mode button.on{background:#c92a2a;color:#fff}
-  #payAlert{display:none;margin-top:12px;background:#c92a2a;color:#fff;border-radius:14px;padding:16px;text-align:center}
+  .mode button{min-height:52px;font-size:14px;background:#fff0f0;color:#c92a2a;padding:6px;line-height:1.45}
+  .mode button small{font-weight:400;font-size:11.5px;opacity:.85}
+  .mode button.on{background:#d92b3a;color:#fff}
+  #payAlert{display:none;margin-top:4px;background:#d92b3a;color:#fff;border-radius:14px;padding:16px;text-align:center}
   #payAlert.show{display:block}
   #payAlert .big{font-size:22px;font-weight:900;line-height:1.4}
   #payAlert .cd{font-size:30px;font-weight:900;font-variant-numeric:tabular-nums;margin:6px 0}
   #payAlert a{display:block;background:#fff;color:#c92a2a;font-weight:900;font-size:18px;border-radius:12px;padding:14px;margin-top:10px;text-decoration:none}
-  #noticeList{margin-top:8px}
+  #noticeList{margin-top:6px}
   .notice{padding:10px 2px;border-top:1px solid #faece8;cursor:pointer;min-height:44px}
+  .notice:first-child{border-top:0}
   .notice .t{font-size:13px;font-weight:700;color:#693439;line-height:1.5}
-  .notice .m{font-size:11px;color:#bfa0a3;margin-top:2px}
+  .notice .m{font-size:11px;color:#c4a3a8;margin-top:2px}
   .notice .body{display:none;font-size:12px;color:#966267;line-height:1.7;margin-top:6px;white-space:pre-wrap;word-break:break-all}
   .notice.open .body{display:block}
-  #log{background:#fff0f0;border-radius:12px;padding:10px 12px;margin-top:10px;max-height:380px;overflow-y:auto;font-size:12.5px;line-height:1.75;word-break:break-all}
+  #log{background:#fff5f5;border:1px solid #f6e0dc;border-radius:12px;padding:10px 12px;margin-top:10px;max-height:380px;overflow-y:auto;font-size:12.5px;line-height:1.75;word-break:break-all;font-variant-numeric:tabular-nums}
   #log div{color:#966267}
   #log .hit{color:#c92a2a;font-weight:800}
   #log .warn{color:#d97706;font-weight:700}
   #log .ok{color:#1c7a3d;font-weight:700}
   #log .err{color:#dc2626;font-weight:700}
-  .foldbtn{background:none;color:#bfa0a3;font-size:12px;min-height:36px;padding:0 6px;margin-left:auto}
+  .foldbtn{background:none;color:#c4a3a8;font-size:12px;min-height:36px;padding:0 6px;margin-left:auto}
   .headrow{display:flex;align-items:center}
-  #toast{position:fixed;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(20px);background:#2b1215;color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:92vw;text-align:center}
+  .bottombar{position:fixed;left:0;right:0;bottom:0;background:rgba(253,243,244,.97);box-shadow:0 -2px 14px rgba(166,30,60,.13);padding:10px 12px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:40}
+  .bottombar-in{max-width:656px;margin:0 auto;display:flex;gap:10px}
+  .bottombar #startBtn{flex:2;background:#d92b3a;color:#fff;font-size:18px;min-height:60px;border-radius:12px;letter-spacing:.5px}
+  .bottombar #stopBtn{flex:1;background:#f6e8e6;color:#8a6a6e;font-size:17px;min-height:60px;border-radius:12px}
+  #toast{position:fixed;left:50%;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(20px);background:#2b1215;color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:92vw;text-align:center}
   #toast.show{opacity:1;transform:translateX(-50%)}
 </style>
 </head>
 <body>
 <main>
-  <div class="clockrow"><span class="sub">捡漏 · 首发 · 公告 · 日志</span><span id="clock">--:--:--</span></div>
+  <header class="banner">
+    <div class="trow"><h1>火兔市场捡漏</h1><span id="clock">--:--:--</span></div>
+    <p id="modeLine">抢付模式：锁到立刻付款，先付先得。填自己的账号登录，选好藏品和档位，点最底部「一键上车 · 捡漏」。</p>
+  </header>
 
   <div class="stats">
     <div><div class="k">状态</div><div class="v" id="statState">未开始</div></div>
     <div><div class="k">最低/限价</div><div class="v dark" id="statLow">--</div></div>
     <div><div class="k">已锁到</div><div class="v" id="statGot">0</div></div>
   </div>
-  <div id="loginBar">未登录 — 先在下面填自己的手机号和登录密码</div>
 
   <section class="card">
-    <div class="headrow"><h2><span class="dot">📢</span>最新公告</h2><button class="foldbtn" id="noticeFold" type="button">收起 ▲</button></div>
-    <div id="noticeList"><p class="hint">公告加载中…</p></div>
-  </section>
-
-  <section class="card">
-    <h2><span class="dot">◉</span>账户登录<span class="side">只存你自己浏览器</span></h2>
+    <h2>第1步 账号<span class="side">只存你自己浏览器</span></h2>
+    <div id="loginBar" class="mt">未登录 — 先填自己的手机号和登录密码</div>
     <div class="mt"><label class="fl" for="phone">手机号</label><input id="phone" type="tel" inputmode="tel" autocomplete="username" placeholder="填你自己的手机号"></div>
     <div class="mt"><label class="fl" for="pwd">登录密码</label><input id="pwd" type="password" autocomplete="current-password" placeholder="填你自己的登录密码"></div>
     <button class="btn-red mt" id="loginBtn" type="button">登录</button>
     <p class="hint" id="accInfo">账号、密码、登录状态只保存在你这台设备自己的浏览器里，不上传到别处。换设备要重新填。</p>
+
+    <div class="mode">
+      <button id="modeRush" type="button">抢付支付<br><small>锁到立刻付款</small></button>
+      <button id="modeLock" type="button">锁单支付<br><small>3 分钟手动付</small></button>
+    </div>
+    <p class="hint" id="modeHint"></p>
+    <div class="mt"><label class="fl" for="walletPwd">钱包支付密码（只存你自己浏览器，抢付直付用）</label>
+      <input id="walletPwd" type="password" autocomplete="off" placeholder="汇付钱包支付密码，可不填"></div>
+    <p class="hint">抢付时先带支付密码试着直接付（余额够就直接完成）；直付不成会<b>立刻打开汇付收银台</b>，你点确认、输密码。网页受浏览器跨域限制，<b>没法替你自动点汇付页面</b>，那一步要你自己点。收银台弹「未开通 PLUS」时点<b>「取消」</b>，绝不要点「去开通」，绑定的银行卡可直接付。</p>
     <button class="btn-soft mt" id="clearBtn" type="button" style="width:100%">退出并清除本机保存的账号</button>
   </section>
 
   <section class="card">
-    <h2><span class="dot">◎</span>市场锁单<span class="side">档位内最新单先锁</span></h2>
+    <h2>第2步 WxPusher 推送<span class="side">锁到推微信，可不填</span></h2>
+    <div class="mt"><label class="fl" for="spt1">SPT（微信1）</label><input id="spt1" type="text" autocomplete="off" placeholder="SPT_ 开头，WxPusher 里复制"></div>
+    <div class="mt"><label class="fl" for="spt2">SPT（微信2，可空）</label><input id="spt2" type="text" autocomplete="off" placeholder="第二个微信的 SPT，可不填"></div>
+    <button class="btn-soft mt" id="sptTest" type="button" style="width:100%;min-height:50px">测试推送</button>
+    <p class="hint">填了 SPT，锁到单、付款完成时会推微信提醒（带支付链接）。不填不影响抢，只看页面和日志。SPT 只存你自己浏览器。</p>
+  </section>
+
+  <section class="card">
+    <h2>第3步 盯单 / 锁单<span class="side">档位内最新单先锁</span></h2>
     <div class="mt"><label class="fl" for="seriesSel">分区</label><select id="seriesSel"><option value="">分区加载中…</option></select></div>
     <div class="mt"><label class="fl" for="itemSel">藏品</label><select id="itemSel"><option value="">先选分区</option></select></div>
     <p class="hint" id="itemInfo">选好藏品后，顶部显示最低价。</p>
 
-    <div class="headrow mt"><h2 style="font-size:15px"><span class="dot">▦</span>捡漏档位</h2>
+    <div class="headrow mt"><h2 style="font-size:15px">捡漏档位</h2>
       <button class="btn-soft" id="tierAdd" type="button" style="margin-left:auto;min-height:40px">＋添加档位</button>
       <button class="btn-soft" id="tierDel" type="button" style="min-height:40px">－删除档位</button>
     </div>
@@ -115,15 +139,9 @@
       <label class="check"><input type="checkbox" id="fastOn">快捷购买</label>
     </div>
     <p class="hint">都不勾 = 普通锁单（刷寄售列表，锁档位内最新低价单）。批量：按档位价×数量让服务器一次配齐。快捷：地板价 ≤ 档位最高价才打，服务器配最低单，防买贵。</p>
-    <div class="row mt">
-      <button class="btn-red" id="startBtn" type="button" style="flex:3">一键上车 · 捡漏</button>
-      <button class="btn-stop" id="stopBtn" type="button">停止</button>
-    </div>
-    <p class="hint">运行中<b>别关这个页面、别锁屏太久</b>，浏览器切后台会暂停刷单。</p>
-  </section>
+    <p class="hint">设好后点最底部<b>「一键上车 · 捡漏」</b>。运行中<b>别关这个页面、别锁屏太久</b>，浏览器切后台会暂停刷单。</p>
 
-  <section class="card">
-    <h2><span class="dot">★</span>首发抢购<span class="side">提前登录 · 到点连打</span></h2>
+    <div class="subhead">首发抢购<span class="side">提前登录 · 到点连打</span></div>
     <div class="grid2 mt">
       <div><label class="fl" for="saleId">藏品 id</label><input id="saleId" type="number" inputmode="numeric"></div>
       <div><label class="fl" for="salePrice">单价（元）</label><input id="salePrice" type="number" inputmode="decimal"></div>
@@ -138,27 +156,23 @@
       <button class="btn-red" id="saleBtn" type="button" style="flex:3">开始首发抢购</button>
       <button class="btn-stop" id="saleStopBtn" type="button">停止</button>
     </div>
-    <p class="hint">点开始后先登录、核对藏品名和单价（价格对不上自动停，不会打错），等到开抢前提前量开始连打；繁忙不停，频繁退避，售罄/限购自动停。抢到后按下面选的支付模式付款。</p>
+    <p class="hint">点开始后先登录、核对藏品名和单价（价格对不上自动停，不会打错），等到开抢前提前量开始连打；繁忙不停，频繁退避，售罄/限购自动停。抢到后按第1步选的支付模式付款。</p>
   </section>
 
   <section class="card">
-    <h2><span class="dot">⬢</span>支付<span class="side">模式可自由切换</span></h2>
-    <div class="mode">
-      <button id="modeRush" type="button">抢付支付<br><small>锁到立刻付款</small></button>
-      <button id="modeLock" type="button">锁单支付<br><small>3 分钟手动付</small></button>
-    </div>
-    <p class="hint" id="modeHint"></p>
-    <div class="mt"><label class="fl" for="walletPwd">钱包支付密码（只存你自己浏览器，抢付直付用）</label>
-      <input id="walletPwd" type="password" autocomplete="off" placeholder="汇付钱包支付密码，可不填"></div>
-    <p class="hint">抢付时先带支付密码试着直接付（余额够就直接完成）；直付不成会<b>立刻打开汇付收银台</b>，你点确认、输密码。网页受浏览器跨域限制，<b>没法替你自动点汇付页面</b>，那一步要你自己点。收银台弹「未开通 PLUS」时点<b>「取消」</b>，绝不要点「去开通」，绑定的银行卡可直接付。</p>
+    <div class="headrow"><h2>第4步 公告监控</h2><button class="foldbtn" id="noticeFold" type="button">收起 ▲</button></div>
+    <div id="noticeList"><p class="hint">公告加载中…</p></div>
+    <p class="hint">每 5 分钟自动刷新，点标题看正文。新图开寄售先看这里，再回第3步选藏品。</p>
+  </section>
 
-    <div id="payAlert">
+  <section class="card">
+    <h2>支付链接<span class="side">锁到后显示在这里</span></h2>
+    <div id="payAlert" class="mt">
       <div class="big" id="payAlertText">锁到了！立刻付款</div>
       <div class="cd" id="payCountdown"></div>
       <div id="payAlertSub" style="font-size:14px;line-height:1.6"></div>
       <a id="payAlertLink" href="#" target="_blank" rel="noopener">打开收银台付款</a>
     </div>
-
     <p class="hint" id="orderInfo" style="font-size:13px;color:#693439;font-weight:700"></p>
     <div class="mt"><label class="fl" for="payLink">收银台链接（锁到后显示）</label>
       <input id="payLink" type="text" readonly placeholder="锁到后这里显示支付链接"></div>
@@ -174,7 +188,12 @@
     <div id="log"></div>
   </section>
 </main>
+<div class="bottombar"><div class="bottombar-in">
+  <button id="startBtn" type="button">一键上车 · 捡漏</button>
+  <button id="stopBtn" type="button">停止</button>
+</div></div>
 <div id="toast"></div>
+
 
 <script>
 "use strict";
