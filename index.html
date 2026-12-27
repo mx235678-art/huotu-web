@@ -10,7 +10,7 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html{scroll-behavior:smooth}
   body{margin:0;background:#fdf3f4;color:#2b1215;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
-  main{max-width:680px;margin:0 auto;padding:0 12px calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  main{max-width:680px;margin:0 auto;padding:0 12px calc(74px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   button,input,select{font:inherit;min-height:46px;border-radius:10px}
   button{border:0;cursor:pointer;font-weight:700}
   button:active{transform:translateY(1px)}
@@ -75,11 +75,11 @@
   #log .err{color:#dc2626;font-weight:700}
   .foldbtn{background:none;color:#c4a3a8;font-size:12px;min-height:36px;padding:0 6px;margin-left:auto}
   .headrow{display:flex;align-items:center}
-  .bottombar{position:fixed;left:0;right:0;bottom:0;background:rgba(253,243,244,.97);box-shadow:0 -2px 14px rgba(166,30,60,.13);padding:10px 12px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:40}
+  .bottombar{position:fixed;left:0;right:0;bottom:0;background:rgba(253,243,244,.97);box-shadow:0 -2px 14px rgba(166,30,60,.13);padding:6px 12px calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:40}
   .bottombar-in{max-width:656px;margin:0 auto;display:flex;gap:10px}
-  .bottombar #startBtn{flex:2;background:#d92b3a;color:#fff;font-size:18px;min-height:60px;border-radius:12px;letter-spacing:.5px}
-  .bottombar #stopBtn{flex:1;background:#f6e8e6;color:#8a6a6e;font-size:17px;min-height:60px;border-radius:12px}
-  #toast{position:fixed;left:50%;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(20px);background:#2b1215;color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:92vw;text-align:center}
+  .bottombar #startBtn{flex:2;background:#d92b3a;color:#fff;font-size:16px;min-height:46px;border-radius:10px;letter-spacing:.5px}
+  .bottombar #stopBtn{flex:1;background:#f6e8e6;color:#8a6a6e;font-size:15px;min-height:46px;border-radius:10px}
+  #toast{position:fixed;left:50%;bottom:calc(68px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(20px);background:#2b1215;color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:92vw;text-align:center}
   #toast.show{opacity:1;transform:translateX(-50%)}
 </style>
 </head>
@@ -89,6 +89,14 @@
     <div class="trow"><h1>火兔市场捡漏</h1><span id="clock">--:--:--</span></div>
     <p id="modeLine">抢付模式：锁到立刻付款，先付先得。填自己的账号登录，选好藏品和档位，点最底部「一键上车 · 捡漏」。</p>
   </header>
+
+  <section class="card" style="padding:10px 14px">
+    <div class="headrow" id="noticeHead" style="cursor:pointer;min-height:44px"><h2>第4步 公告监控</h2><button class="foldbtn" id="noticeFold" type="button" aria-expanded="false">显示 ▼</button></div>
+    <div id="noticeBody" style="display:none">
+      <div id="noticeList"><p class="hint">公告加载中…</p></div>
+      <p class="hint">每 5 分钟自动刷新，点标题看正文。新图开寄售先看这里，再往下到第3步选藏品。</p>
+    </div>
+  </section>
 
   <div class="stats">
     <div><div class="k">状态</div><div class="v" id="statState">未开始</div></div>
@@ -141,7 +149,8 @@
     <p class="hint">都不勾 = 普通锁单（刷寄售列表，锁档位内最新低价单）。批量：按档位价×数量让服务器一次配齐。快捷：地板价 ≤ 档位最高价才打，服务器配最低单，防买贵。</p>
     <p class="hint">设好后点最底部<b>「一键上车 · 捡漏」</b>。运行中<b>别关这个页面、别锁屏太久</b>，浏览器切后台会暂停刷单。</p>
 
-    <div class="subhead">首发抢购<span class="side">提前登录 · 到点连打</span></div>
+    <div class="subhead" id="saleHead" style="cursor:pointer;min-height:44px">首发抢购<span id="saleState" style="font-size:12px;color:#c92a2a;font-weight:800;margin-left:8px;white-space:nowrap"></span><button class="foldbtn" id="saleFold" type="button" aria-expanded="false">显示 ▼</button></div>
+    <div id="saleBody" style="display:none">
     <div class="grid2 mt">
       <div><label class="fl" for="saleId">藏品 id</label><input id="saleId" type="number" inputmode="numeric"></div>
       <div><label class="fl" for="salePrice">单价（元）</label><input id="salePrice" type="number" inputmode="decimal"></div>
@@ -156,13 +165,8 @@
       <button class="btn-red" id="saleBtn" type="button" style="flex:3">开始首发抢购</button>
       <button class="btn-stop" id="saleStopBtn" type="button">停止</button>
     </div>
-    <p class="hint">点开始后先登录、核对藏品名和单价（价格对不上自动停，不会打错），等到开抢前提前量开始连打；繁忙不停，频繁退避，售罄/限购自动停。抢到后按第1步选的支付模式付款。</p>
-  </section>
-
-  <section class="card">
-    <div class="headrow"><h2>第4步 公告监控</h2><button class="foldbtn" id="noticeFold" type="button">收起 ▲</button></div>
-    <div id="noticeList"><p class="hint">公告加载中…</p></div>
-    <p class="hint">每 5 分钟自动刷新，点标题看正文。新图开寄售先看这里，再回第3步选藏品。</p>
+    <p class="hint">提前登录 · 到点连打。点开始后先登录、核对藏品名和单价（价格对不上自动停，不会打错），等到开抢前提前量开始连打；繁忙不停，频繁退避，售罄/限购自动停。抢到后按第1步选的支付模式付款。</p>
+    </div>
   </section>
 
   <section class="card">
@@ -240,7 +244,12 @@ function toast(msg) {
   var t = $("toast"); t.textContent = msg; t.classList.add("show");
   clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2400);
 }
-function setState(t) { $("statState").textContent = t; }
+function setState(t) {
+  $("statState").textContent = t;
+  var ss = $("saleState");
+  if (ss && /^首发/.test(t)) ss.textContent = "· " + t;
+  else if (ss && t === "要验证") ss.textContent = "· 首发要验证";
+}
 function setLow(t) { $("statLow").textContent = t; }
 function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 
@@ -770,13 +779,13 @@ function runSale() {
   running = true; stopFlag = false;
   setState("首发登录中"); setLow("¥" + salePrice);
   ensureLogin().then(function (ok) {
-    if (!ok) { running = false; setState("未开始"); return; }
+    if (!ok) { running = false; setState("首发未开始"); return; }
     return api("/box/collection/ProductDetail/ids/" + saleId + "?batch_id=1", {}, true).then(function (d) {
       if (d.code === 1 && d.data) {
         log("首发核对：《" + d.data.name + "》id=" + d.data.id + " 单价¥" + d.data.price + " 限购" + d.data.purchasing_num + " soldout=" + d.data.soldout);
         if (Number(d.data.price) !== salePrice) {
           log("价格对不上（详情¥" + d.data.price + " ≠ 你填的¥" + salePrice + "），停，别打错");
-          running = false; setState("已停止"); toast("价格对不上，已停");
+          running = false; setState("首发已停止"); toast("价格对不上，已停");
           return;
         }
         goodsName = d.data.name || goodsName;
@@ -787,7 +796,7 @@ function runSale() {
       setState("首发等待");
       var lastLog = 0;
       function waitLoop() {
-        if (stopFlag) { running = false; setState("已停止"); log("首发已停止"); return; }
+        if (stopFlag) { running = false; setState("首发已停止"); log("首发已停止"); return; }
         if (Date.now() < target - lead) {
           var left = target - Date.now();
           if (left < 65000 && Date.now() - lastLog > 10000) { lastLog = Date.now(); log("距开抢 " + Math.ceil(left / 1000) + " 秒"); }
@@ -804,7 +813,7 @@ function runSale() {
         var vi = 0, n = 0, relogin = 0, deadline = Math.max(Date.now(), target) + 5 * 60000;
         function hit() {
           if (stopFlag || Date.now() >= deadline) {
-            running = false; setState(stopFlag ? "已停止" : "首发没抢到");
+            running = false; setState(stopFlag ? "首发已停止" : "首发没抢到");
             log(stopFlag ? "首发已停止" : "首发打满 5 分钟没抢到，停（看日志最后返回）");
             return;
           }
@@ -822,11 +831,11 @@ function runSale() {
             if (n <= 3 || n % 10 === 0) log("下单#" + n + " code=" + r.code + " " + msg);
             if (r.code === 401 && relogin < 3) {
               relogin++; log("登录失效，重登（" + relogin + "）");
-              doLogin().then(function (ok) { if (ok) hit(); else { running = false; setState("已停止"); } });
+              doLogin().then(function (ok) { if (ok) hit(); else { running = false; setState("首发已停止"); } });
               return;
             }
             if (/售罄|抢完|已结束|活动结束|库存不足|没有库存/.test(msg)) { running = false; setState("首发没抢到"); log("没了：" + msg + "，停"); return; }
-            if (/限购|已购买|已达上限|超过限购|没有资格|无资格|资格不足/.test(msg)) { running = false; setState("已停止"); log("限购/资格停：" + msg); return; }
+            if (/限购|已购买|已达上限|超过限购|没有资格|无资格|资格不足/.test(msg)) { running = false; setState("首发已停止"); log("限购/资格停：" + msg); return; }
             if (/验证码|滑块|人机|安全验证/.test(msg)) { running = false; setState("要验证"); log("碰到验证：" + msg + "，手动去火兔过验证"); toast("碰到验证，去火兔手动过"); return; }
             if (/参数错误|批次/.test(msg) && vi < variants.length - 1) { vi++; log("参数不对，换下单变体 " + (vi + 1) + " 继续打"); hit(); return; }
             if (/频繁|限流|太快/.test(msg)) { log("访问频繁，退避 1.5 秒再打（第 " + n + " 发）"); setTimeout(hit, 1500); return; }
@@ -837,7 +846,7 @@ function runSale() {
       }
       waitLoop();
     });
-  }).catch(function (e) { running = false; setState("出错"); log("首发出错：" + e); });
+  }).catch(function (e) { running = false; setState("首发出错"); log("首发出错：" + e); });
 }
 
 /* ---------- 按钮 ---------- */
@@ -900,11 +909,16 @@ $("cancelBtn").addEventListener("click", function () {
     });
   });
 });
-$("noticeFold").addEventListener("click", function () {
-  var box = $("noticeList"), hide = box.style.display !== "none";
-  box.style.display = hide ? "none" : "";
-  this.textContent = hide ? "显示 ▼" : "收起 ▲";
-});
+function bindFold(headId, bodyId, btnId) {
+  $(headId).addEventListener("click", function () {
+    var box = $(bodyId), btn = $(btnId), hide = box.style.display !== "none";
+    box.style.display = hide ? "none" : "";
+    btn.textContent = hide ? "显示 ▼" : "收起 ▲";
+    btn.setAttribute("aria-expanded", hide ? "false" : "true");
+  });
+}
+bindFold("noticeHead", "noticeBody", "noticeFold");
+bindFold("saleHead", "saleBody", "saleFold");
 $("logFold").addEventListener("click", function () {
   var box = $("log"), hide = box.style.display !== "none";
   box.style.display = hide ? "none" : "";
