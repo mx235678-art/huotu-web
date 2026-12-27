@@ -112,13 +112,13 @@ iframe#payWeb{width:100%;height:520px;border:none;margin-top:6px;background:#fff
   <div id="paneLock">
     <div class="card">
       <div class="cardhead"><span class="ic" style="color:#a61e1e">◎</span><span class="ct"> 市场锁单</span><span class="rt">档位内最新单先锁</span></div>
-      <label class="chk"><input type="checkbox" id="noticeTrigCheck">盯公告触发锁低价(只认加推荐公告)</label>
+      <label class="chk"><input type="checkbox" id="noticeTrigCheck">盯公告触发锁低价(加推荐+限价上调)</label>
       <div class="row" style="margin-top:6px">
-        <input class="inp" id="noticeKw" placeholder="盯的藏品名(空=任意加推荐)" style="flex:1;min-width:0">
-        <input class="inp" id="noticeMax" placeholder="最高价" inputmode="decimal" style="width:76px;margin-left:8px;flex:none">
+        <input class="inp" id="noticeKw" placeholder="盯的藏品名(空=任意)" style="flex:1;min-width:0">
+        <input class="inp" id="noticeMax" placeholder="硬上限(可空)" inputmode="decimal" style="width:76px;margin-left:8px;flex:none">
         <input class="inp" id="noticeCount" value="1" placeholder="份数" inputmode="numeric" style="width:52px;margin-left:8px;flex:none">
       </div>
-      <div class="hint">只认加推荐公告(普通寄售不触发, 没利润): 如运粮鼠加推荐200涨到600; 到点前30秒开刷锁低价, 最高价必填</div>
+      <div class="hint">只认加推荐+限价上调(普通寄售/限价下调不触发): 5秒盯公告, 上限=地板价115%自动锁付, 硬上限填了取低者; 限价上调立刻吃, 加推荐到点前30秒开刷</div>
       <button class="selbtn" id="seriesSel">选择分区 ▼</button>
       <button class="selbtn selbtn2" id="itemSel">选择藏品 ▼</button>
     </div>
@@ -1420,7 +1420,7 @@ $("noticeTrigCheck").addEventListener("change", function () {
   store.put("noticeKw", $("noticeKw").value.trim());
   store.put("noticeMax", $("noticeMax").value.trim());
   store.put("noticeCount", $("noticeCount").value.trim() || "1");
-  log(checked ? "盯公告已开: 每15秒查公告, 只认加推荐的, 按最高价自动开锁(最高价必填)" : "盯公告已关");
+  log(checked ? "盯公告已开: 每5秒查公告, 只认加推荐+限价上调, 按地板价115%自动锁付" : "盯公告已关");
   if (checked) { lastNoticePoll = 0; loadNotices(); }
 });
 $("autoPayCheck").addEventListener("change", function () {
@@ -1521,34 +1521,45 @@ async function findGoodsByName(name) {
   return fuzzy;
 }
 async function noticeTrigger(n, body) {
-  if (!/添加至.{0,3}推荐|加入推荐|推荐分区|上推荐/.test(String(n.title || "") + " " + String(body || ""))) { log("公告触发: 不是加推荐公告, 不锁: " + n.title); return; }
+  var text = String(n.title || "") + " " + String(body || "");
+  var isRec = /添加至.{0,3}推荐|加入推荐|推荐分区|上推荐/.test(text);
+  var limM = text.match(/限价为\s*([0-9]+(?:\.[0-9]+)?)\s*元/) || text.match(/调整[^0-9]{0,10}限价[^0-9]{0,10}([0-9]+(?:\.[0-9]+)?)\s*元/);
+  var isLim = /调整.{0,6}限价|限价.{0,6}调整/.test(text) && !!limM;
+  if (!isRec && !isLim) { log("公告触发: 不是加推荐/限价调整公告, 不锁: " + n.title); return; }
   if (NOTICE_TRIG_DONE[n.id]) return;
+  var newLimit = limM ? parseFloat(limM[1]) : 0;
+  var kind = isLim ? "限价调整" : "加推荐";
   var kw = $("noticeKw").value.trim(), maxP = parseFloat($("noticeMax").value) || 0, cnt = Math.max(1, parseInt($("noticeCount").value) || 1);
   var parsed = parseNoticeGoods(n.title, body);
   var name = "";
   for (var i = 0; i < parsed.names.length; i++) if (!kw || parsed.names[i].indexOf(kw) >= 0 || kw.indexOf(parsed.names[i]) >= 0) { name = parsed.names[i]; break; }
   if (!name) { log("公告触发: 没认出要盯的藏品(关键词=" + (kw || "任意") + ", 公告藏品=" + parsed.names.join("/") + "), 不锁"); return; }
   vibrate(800);
-  wxPush("火兔加推荐·立刻看", "<p><b>《" + name + "》加推荐公告</b></p><p>" + n.title + "</p><p>" + (parsed.openAt ? "开启时间 " + new Date(parsed.openAt).toLocaleTimeString() : "开启时间见公告") + ", 脚本开着会自动锁, 没开赶紧打开填最高价</p>", "https://h5.hnyiqin.asia/#/pages/notice/noticeDetails?id=" + n.id);
-  alertBox("火兔加推荐", "《" + name + "》加推荐公告\n" + n.title + "\n" + (noticeTrigEnabled() && maxP > 0 ? "已按最高价¥" + maxP + "自动开锁" : "没开自动锁/没填最高价, 赶紧填最高价开锁"));
-  if (!noticeTrigEnabled()) { log("公告触发: 《" + name + "》加推荐已推微信, 自动锁没开, 等你手动"); return; }
-  if (maxP <= 0) { log("公告触发: 《" + name + "》没填最高价, 已推微信不锁(防不限价乱买)"); return; }
+  wxPush("火兔" + kind + "·立刻看", "<p><b>《" + name + "》" + kind + "公告</b></p><p>" + n.title + "</p><p>" + (isLim ? "新限价¥" + newLimit + (parsed.openAt ? ", " + new Date(parsed.openAt).toLocaleTimeString() + "生效, 生效前低价吃进" : "") : (parsed.openAt ? "开启时间 " + new Date(parsed.openAt).toLocaleTimeString() : "开启时间见公告")) + ", 脚本开着会按地板115%自动锁付</p>", "https://h5.hnyiqin.asia/#/pages/notice/noticeDetails?id=" + n.id);
+  alertBox("火兔" + kind, "《" + name + "》" + kind + "公告\n" + n.title + "\n" + (noticeTrigEnabled() ? "已按地板价115%自动开锁" + (maxP > 0 ? "(硬上限¥" + maxP + ")" : "") : "自动锁没开, 赶紧开盯公告"));
+  if (!noticeTrigEnabled()) { log("公告触发: 《" + name + "》" + kind + "已推微信, 自动锁没开, 等你手动"); return; }
   NOTICE_TRIG_DONE[n.id] = 1;
-  var waitMs = parsed.openAt ? Math.max(0, parsed.openAt - 30000 - Date.now()) : 0;
-  log("公告触发: 《" + name + "》最高价¥" + maxP + "×" + cnt + (parsed.openAt ? ", 开启时间" + new Date(parsed.openAt).toLocaleTimeString() + ", " + Math.round(waitMs / 1000) + "秒后开刷" : ", 立刻开刷"));
-  wxPush("火兔公告触发锁单", "<p>《" + name + "》加推荐公告, 最高价¥" + maxP + "×" + cnt + ", " + (waitMs > 0 ? Math.round(waitMs / 1000) + "秒后" : "立刻") + "自动开锁</p>");
+  var waitMs = (!isLim && parsed.openAt) ? Math.max(0, parsed.openAt - 30000 - Date.now()) : 0;
+  log("公告触发: 《" + name + "》" + kind + (isLim ? "新限价¥" + newLimit : "") + " ×" + cnt + ", 上限地板115%" + (maxP > 0 ? "/硬上限¥" + maxP : "") + (waitMs > 0 ? ", " + Math.round(waitMs / 1000) + "秒后开刷" : ", 立刻开刷"));
+  wxPush("火兔公告触发锁单", "<p>《" + name + "》" + kind + "公告, 上限地板115%×" + cnt + ", " + (waitMs > 0 ? Math.round(waitMs / 1000) + "秒后" : "立刻") + "自动开锁</p>");
   if (waitMs > 0) await sleep(waitMs);
   if (!noticeTrigEnabled()) { log("公告触发: 盯公告已关, 《" + name + "》取消自动开锁"); return; }
   if (running) { log("公告触发: 已经在锁单中, 不打断当前任务, 《" + name + "》没自动开"); return; }
   var row = await findGoodsByName(name);
   if (!row) { log("公告触发失败: 市场里找不到《" + name + "》, 可能还没上架, 手动选藏品锁"); wxPush("火兔公告触发失败", "<p>市场找不到《" + name + "》, 打开脚本手动选</p>"); return; }
+  var floor = Number(row.min_price || 0), curLimit = Number(row.reprice_limit || 0);
+  if (isLim && newLimit > 0 && curLimit > 0 && newLimit <= curLimit) { log("公告触发: 《" + name + "》新限价¥" + newLimit + " 没高于现限价¥" + curLimit + "(下调/没涨), 不锁"); wxPush("火兔限价没上调不锁", "<p>《" + name + "》新限价¥" + newLimit + "≤现限价¥" + curLimit + ", 不锁</p>"); return; }
+  if (floor <= 0) { log("公告触发: 《" + name + "》市场无挂单查不到地板价, 不锁"); wxPush("火兔公告触发无挂单", "<p>《" + name + "》暂无挂单, 没法按地板115%锁</p>"); return; }
+  var cap = Math.round(floor * 1.15 * 100) / 100;
+  if (maxP > 0) cap = Math.min(cap, maxP);
+  if (cap < floor) { log("公告触发: 《" + name + "》硬上限¥" + maxP + "低于地板¥" + floor + ", 锁不到不打"); return; }
   GOODS_ID = Number(row.id); GOODS_NAME = String(row.name);
   SERIES_ID = Number(row.series_id || SERIES_ID);
-  MIN_PRICE = Number(row.min_price || 0); LIMIT_PRICE = Number(row.reprice_limit || 0); IS_OUT = Number(row.is_out || 0);
+  MIN_PRICE = floor; LIMIT_PRICE = curLimit; IS_OUT = Number(row.is_out || 0);
   $("itemSel").textContent = GOODS_NAME + " ▼";
   $("statLow").textContent = MIN_PRICE > 0 ? "¥" + MIN_PRICE : (LIMIT_PRICE > 0 ? "限价¥" + LIMIT_PRICE : "--");
-  log("公告触发开锁: 《" + GOODS_NAME + "》id=" + GOODS_ID + " 地板" + (MIN_PRICE || "--") + " 限价" + (LIMIT_PRICE || "--") + ", 只锁≤¥" + maxP);
-  run({ price: maxP, count: cnt });
+  log("公告触发开锁: 《" + GOODS_NAME + "》id=" + GOODS_ID + " 地板¥" + floor + " 现限价" + (curLimit || "--") + (isLim ? " 新限价¥" + newLimit : "") + ", 只锁≤¥" + cap + "(地板115%)");
+  run({ price: cap, count: cnt });
 }
 async function loadNotices() {
   var r = await httpJson("POST", API + "/index/afficheList", null, { page: 1, list_rows: 30 });
@@ -1599,9 +1610,9 @@ loadSeries();
 loadNotices();
 var lastNoticePoll = Date.now();
 setInterval(function () {
-  var gap = noticeTrigEnabled() ? 15000 : 5 * 60 * 1000;
+  var gap = noticeTrigEnabled() ? 5000 : 5 * 60 * 1000;
   if (Date.now() - lastNoticePoll >= gap) { lastNoticePoll = Date.now(); loadNotices(); }
-}, 5000);
+}, 1000);
 </script>
 </body>
 </html>
