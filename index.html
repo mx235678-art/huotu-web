@@ -23,7 +23,7 @@
   .banner h1{font-size:22px;margin:0;letter-spacing:.5px}
   #clock{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;opacity:.95}
   .banner p{margin:7px 0 0;font-size:13px;line-height:1.65;color:rgba(255,255,255,.93)}
-  .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;background:#fff;border-radius:14px;padding:12px 14px;margin-top:12px;box-shadow:0 1px 5px rgba(166,30,60,.07)}
+  .stats{position:sticky;top:8px;z-index:30;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;background:#fff;border:1px solid #f6e0dc;border-radius:14px;padding:12px 14px;margin-top:12px;box-shadow:0 4px 16px rgba(166,30,60,.16)}
   .stats .k{font-size:11px;color:#b98a90}
   .stats .v{font-size:17px;font-weight:800;color:#c92a2a;margin-top:2px;word-break:break-all}
   .stats .v.dark{color:#2b1215}
@@ -55,7 +55,7 @@
   .mode button{min-height:52px;font-size:14px;background:#fff0f0;color:#c92a2a;padding:6px;line-height:1.45}
   .mode button small{font-weight:400;font-size:11.5px;opacity:.85}
   .mode button.on{background:#d92b3a;color:#fff}
-  #payAlert{display:none;margin-top:4px;background:#d92b3a;color:#fff;border-radius:14px;padding:16px;text-align:center}
+  #payAlert{display:none;scroll-margin-top:92px;margin-top:4px;background:#d92b3a;color:#fff;border-radius:14px;padding:16px;text-align:center}
   #payAlert.show{display:block}
   #payAlert .big{font-size:22px;font-weight:900;line-height:1.4}
   #payAlert .cd{font-size:30px;font-weight:900;font-variant-numeric:tabular-nums;margin:6px 0}
@@ -91,7 +91,7 @@
   </header>
 
   <section class="card" style="padding:10px 14px">
-    <div class="headrow" id="noticeHead" style="cursor:pointer;min-height:44px"><h2>第4步 公告监控</h2><button class="foldbtn" id="noticeFold" type="button" aria-expanded="false">显示 ▼</button></div>
+    <div class="headrow" id="noticeHead" style="cursor:pointer;min-height:44px"><h2>公告监控</h2><button class="foldbtn" id="noticeFold" type="button" aria-expanded="false">显示 ▼</button></div>
     <div id="noticeBody" style="display:none">
       <div id="noticeList"><p class="hint">公告加载中…</p></div>
       <p class="hint">每 5 分钟自动刷新，点标题看正文。新图开寄售先看这里，再往下到第3步选藏品。</p>
@@ -125,8 +125,7 @@
 
   <section class="card">
     <h2>第2步 WxPusher 推送<span class="side">锁到推微信，可不填</span></h2>
-    <div class="mt"><label class="fl" for="spt1">SPT（微信1）</label><input id="spt1" type="text" autocomplete="off" placeholder="SPT_ 开头，WxPusher 里复制"></div>
-    <div class="mt"><label class="fl" for="spt2">SPT（微信2，可空）</label><input id="spt2" type="text" autocomplete="off" placeholder="第二个微信的 SPT，可不填"></div>
+    <div class="mt"><label class="fl" for="spt1">SPT</label><input id="spt1" type="text" autocomplete="off" placeholder="SPT_ 开头，WxPusher 里复制"></div>
     <button class="btn-soft mt" id="sptTest" type="button" style="width:100%;min-height:50px">测试推送</button>
     <p class="hint">填了 SPT，锁到单、付款完成时会推微信提醒（带支付链接）。不填不影响抢，只看页面和日志。SPT 只存你自己浏览器。</p>
   </section>
@@ -252,6 +251,21 @@ function setState(t) {
 }
 function setLow(t) { $("statLow").textContent = t; }
 function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+/* ---------- WxPusher 推送（只用一个 SPT） ---------- */
+function pushWx(content) {
+  var spt = $("spt1").value.trim();
+  if (!spt) return;
+  fetch("https://wxpusher.zjiecode.com/api/send/message/" + encodeURIComponent(spt) + "/" + encodeURIComponent(content))
+    .then(function (r) { return r.json(); })
+    .then(function (r) { log(r && r.code === 1000 ? "微信推送已发" : "微信推送返回 code=" + (r && r.code) + " " + ((r && r.msg) || "")); })
+    .catch(function () { log("微信推送已发出（浏览器读不到返回，看微信收到没）"); });
+}
+$("sptTest").addEventListener("click", function () {
+  if (!$("spt1").value.trim()) { toast("先填 SPT"); return; }
+  log("测试推送发送中…");
+  pushWx("火兔网页版测试推送：收到这条说明推送通了。");
+});
 
 /* ---------- 接口 ---------- */
 function api(path, body, useToken, timeoutMs) {
@@ -525,6 +539,7 @@ function pay(orderId, orderSn, price, orderType) {
     log("doPay code=" + r.code + " " + (r.msg || ""));
     if (r.data && r.data.balancePay) {
       log("直付成功，余额支付已完成，订单 " + (orderSn || orderId));
+      pushWx("火兔付款完成：订单 " + (orderSn || orderId) + (price ? " ¥" + price : "") + "，去火兔订单页确认到账。");
       setState("已付款"); vibrate(800);
       showPayAlert("付款完成", "余额支付已完成，订单 " + (orderSn || orderId) + "。去火兔订单页确认到账。", "", 0);
       return;
@@ -549,6 +564,7 @@ function handlePayUrl(url, r, orderId, orderSn, price) {
   if (url && !/h5\.hnyiqin\.asia/.test(url)) {
     $("payLink").value = url;
     log("支付链接已拿到：" + url);
+    pushWx("火兔锁到了！" + (price ? "¥" + price + " " : "") + "订单 " + (orderSn || orderId) + "，立刻付款：" + url);
     vibrate(1500);
     if (payMode === "rush") {
       setState("待付款");
@@ -930,7 +946,7 @@ function bindSave(id, key) {
   $(id).addEventListener("input", function () { S[key] = $(id).value; save(); });
   $(id).addEventListener("change", function () { S[key] = $(id).value; save(); });
 }
-["phone", "pwd", "walletPwd", "saleId", "salePrice", "saleTime", "saleQty", "saleLead", "saleGap"].forEach(function (id) { bindSave(id, id); });
+["phone", "pwd", "walletPwd", "spt1", "saleId", "salePrice", "saleTime", "saleQty", "saleLead", "saleGap"].forEach(function (id) { bindSave(id, id); });
 $("batchOn").addEventListener("change", function () { S.batchOn = this.checked; save(); });
 $("fastOn").addEventListener("change", function () { S.fastOn = this.checked; save(); });
 
@@ -938,6 +954,8 @@ $("fastOn").addEventListener("change", function () { S.fastOn = this.checked; sa
 $("phone").value = S.phone || "";
 $("pwd").value = S.pwd || "";
 $("walletPwd").value = S.walletPwd || "";
+$("spt1").value = S.spt1 || "";
+if (S.spt2) { delete S.spt2; save(); }
 $("saleId").value = S.saleId != null ? S.saleId : 222;
 $("salePrice").value = S.salePrice != null ? S.salePrice : 299;
 $("saleTime").value = S.saleTime || "12:05:00";
