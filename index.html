@@ -725,9 +725,9 @@ async function runSale() {
   try {
     var acc = ACCS[0];
     if (!await login(acc)) { running = false; SALE_RUNNING = false; return; }
-    var d = await httpJson("POST", API + "/box/collection/ProductDetail/ids/" + SALE.id + "?batch_id=1", acc.token, {});
+    var d = await httpJson("POST", API + "/box/collection/ProductDetail/ids/" + SALE.id + "?batch_id=", acc.token, {});
     if (d.code === 1 && d.data) {
-      log("首发核对: 《" + d.data.name + "》 id=" + d.data.id + " 单价¥" + d.data.price + " 限购" + d.data.purchasing_num + " soldout=" + d.data.soldout);
+      SALE.batchId = (d.data.batch && d.data.batch.id) || ""; SALE.goodsType = d.data.goods_type || 2; log("首发核对: batch_id=" + SALE.batchId + " 《" + d.data.name + "》 id=" + d.data.id + " 单价¥" + d.data.price + " 限购" + d.data.purchasing_num + " soldout=" + d.data.soldout);
       if (String(d.data.name) !== SALE.name) { log("藏品名对不上(详情《" + d.data.name + "》≠公告《" + SALE.name + "》, id=" + SALE.id + "), 停, 别打错; 点刷新首发或手改id"); running = false; SALE_RUNNING = false; setSaleStat("已结束", "失败"); return; }
       if (Number(d.data.price) !== SALE.price) { log("价格对不上(详情¥" + d.data.price + "≠公告¥" + SALE.price + "), 停, 别打错"); running = false; SALE_RUNNING = false; return; }
     } else log("详情没拿到 code=" + d.code + " " + (d.msg || "") + ", 按公告¥" + SALE.price + "继续");
@@ -740,11 +740,12 @@ async function runSale() {
     }
     if (stopFlag) { log("首发已停止"); running = false; SALE_RUNNING = false; return; }
     $("statState").textContent = "首发抢购中";
-    log("开打! CreateOrder goods_id=" + SALE.id + " num=" + qty + " price=" + SALE.price);
+    try { var d2 = await httpJson("POST", API + "/box/collection/ProductDetail/ids/" + SALE.id + "?batch_id=", acc.token, {}, 2500); if (d2.code === 1 && d2.data) { SALE.batchId = (d2.data.batch && d2.data.batch.id) || SALE.batchId || ""; log("开抢前详情: batch_id=" + SALE.batchId + " soldout=" + d2.data.soldout + " 库存=" + (d2.data.stock !== undefined ? d2.data.stock : (d2.data.batch && d2.data.batch.stock))); } } catch (e2) {}
+            log("开打! CreateOrder goods_id=" + SALE.id + " num=" + qty + " price=" + SALE.price);
     var variants = [
-      { goods_type: 2, goods_id: SALE.id, num: qty, pay_type: 4, pay_way: "huifu", batch_id: 1, price: SALE.price, user_coupon_id: null },
-      { goods_type: 2, goods_id: SALE.id, num: qty, pay_type: 4, pay_way: "huifu", price: SALE.price, user_coupon_id: null },
-      { goods_type: 2, goods_id: SALE.id, num: qty, pay_type: 4, pay_way: "huifu", batch_id: 0, price: SALE.price }
+      { goods_type: SALE.goodsType || 2, goods_id: SALE.id, num: qty, pay_type: 4, pay_way: "huifu", batch_id: SALE.batchId || "", price: 1 },
+      { goods_type: 2, goods_id: SALE.id, num: qty, pay_type: 4, pay_way: "huifu", batch_id: "", price: 1 },
+      { goods_type: 2, goods_id: SALE.id, num: qty, pay_type: 4, pay_way: "huifu", batch_id: SALE.batchId || "", price: SALE.price }
     ];
     var vi = 0, n = 0, relogin = 0;
     var deadline = Math.max(endAt + 30000, Date.now() + 60000);
@@ -1019,14 +1020,15 @@ async function runSynth() {
     if (stopFlag) { log("合成已停止"); SYNTH.running = false; SYNTH_RUNNING = false; running = false; return; }
     $("statState").textContent = "合成中";
     log("开合! 窗口 " + timeTxt + "~" + endTxt);
+            try { var nb0 = await synthBuildUserJson(acc, playId, classify, "A"); if (nb0) built = nb0; } catch (e3) {}
     while (!built && !stopFlag && Date.now() < endAt + 30 * 60000) {
       built = await synthBuildUserJson(acc, playId, classify, "A") || await synthBuildUserJson(acc, playId, classify, "");
       if (!built) { log("活动还没开/材料接口未开, 1秒后重试备材料(延迟开始也蹲)"); await sleep(1000); }
     }
     if (built) log("材料备好, 开始连打合成");
     var variants = [
-      { play_id: String(playId), classify: classify, grp: "A", user_json: built ? built.uj : "", operate_password: pwd, pay_password: pwd },
-      { play_id: String(playId), classify: classify, grp: "", user_json: built ? built.uj : "", operate_password: pwd, pay_password: pwd }
+      { play_id: String(playId), classify: classify, grp: "A", user_json: built ? built.uj : "" },
+      { play_id: String(playId), classify: classify, grp: "", user_json: built ? built.uj : "" }
     ];
     var vi = 0, n = 0, done = 0, relogin = 0, lastBuild = Date.now();
     var deadline = Math.max(endAt + 30 * 60000, Date.now() + 60000);
